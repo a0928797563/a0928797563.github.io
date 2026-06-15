@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>兒童接水果遊戲</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(180deg, #87CEEB 0%, #E0F7FA 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    overflow: hidden;
+  }
+  .container {
+    background: rgba(255,255,255,0.9);
+    border-radius: 24px;
+    padding: 20px;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    position: relative;
+  }
+  h1 { text-align: center; font-size: 1.6rem; color: #e65100; margin-bottom: 8px; }
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; flex-wrap: wrap; gap: 6px;
+  }
+  .header span {
+    background: #fff3e0; padding: 4px 14px; border-radius: 16px;
+    font-weight: 700; color: #e65100; font-size: 0.95rem;
+  }
+  .game-area {
+    position: relative; width: 100%; height: 420px;
+    background: linear-gradient(180deg, #b3e5fc 0%, #a5d6a7 70%, #66bb6a 100%);
+    border-radius: 16px; overflow: hidden; cursor: pointer;
+    border: 3px solid #81c784;
+  }
+  .basket {
+    position: absolute; bottom: 10px; width: 80px; height: 50px;
+    font-size: 2.5rem; text-align: center; line-height: 50px;
+    user-select: none; pointer-events: none;
+    transition: left 0.08s linear;
+    z-index: 10;
+  }
+  .falling-item {
+    position: absolute; top: -50px; font-size: 2rem;
+    user-select: none; pointer-events: none; z-index: 5;
+    transition: none;
+  }
+  .ground {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 8px;
+    background: #4caf50; border-radius: 0 0 13px 13px;
+  }
+  .btn {
+    display: block; width: 100%; margin-top: 12px; padding: 14px;
+    border: none; border-radius: 16px; font-size: 1.1rem; font-weight: 700;
+    background: linear-gradient(135deg, #ff8a65, #e65100);
+    color: #fff; cursor: pointer; transition: transform 0.2s;
+    letter-spacing: 1px;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+  .help-btn {
+    display: block; margin: 0 auto 10px; padding: 6px 20px;
+    border: 2px solid #e65100; border-radius: 20px;
+    background: transparent; color: #e65100;
+    font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .help-btn:hover { background: #e65100; color: #fff; }
+  .rules {
+    background: #fff3e0; border-radius: 16px; padding: 14px 18px;
+    margin-bottom: 12px; font-size: 0.95rem; color: #bf360c;
+    line-height: 1.7; display: none;
+  }
+  .rules.show { display: block; animation: fadeIn 0.3s ease; }
+  .rules li { margin-left: 20px; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .win-message {
+    text-align: center; padding: 8px; font-size: 1.2rem; font-weight: 700;
+    color: #1b5e20; display: none;
+  }
+  .win-message.show { display: block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🧺 接水果</h1>
+  <button class="help-btn" id="helpBtn">📖 玩法說明</button>
+  <div class="rules" id="rules">
+    <strong>🎯 遊戲目標：</strong>接住從天而降的水果，獲得高分！<br>
+    <strong>👆 怎麼玩：</strong>
+    <ul>
+      <li>移動滑鼠（或手指在手機上滑動）控制籃子</li>
+      <li>接住水果得 1 分，漏接會失去 1 條命</li>
+      <li>限時 60 秒，生命歸零則提前結束</li>
+    </ul>
+    <strong>⭐ 小提示：</strong>水果掉落的速遞不一樣，要專心喔！
+  </div>
+  <div class="header">
+    <span>⭐ <span id="score">0</span> 分</span>
+    <span>❤️ <span id="lives">3</span></span>
+    <span>⏱️ <span id="timer">00</span></span>
+  </div>
+  <div class="game-area" id="gameArea">
+    <div class="ground"></div>
+    <div class="basket" id="basket">🧺</div>
+  </div>
+  <div class="win-message" id="resultMsg"></div>
+  <button class="btn" id="restartBtn">🔄 重新開始</button>
+</div>
+<script>
+  const area = document.getElementById('gameArea');
+  const basket = document.getElementById('basket');
+  const scoreEl = document.getElementById('score');
+  const livesEl = document.getElementById('lives');
+  const timerEl = document.getElementById('timer');
+  const resultMsg = document.getElementById('resultMsg');
+  const restartBtn = document.getElementById('restartBtn');
+
+  const fruits = ['🍎','🍊','🍋','🍇','🍓','🍑','🍒','🥝','🍌','🍉'];
+  let score = 0, lives = 3, timeLeft = 60;
+  let gameActive = false, timerInterval = null, spawnInterval = null;
+  let basketX = 190, items = [];
+
+  function getAreaRect() { return area.getBoundingClientRect(); }
+
+  function moveBasket(x) {
+    const areaW = area.clientWidth;
+    const half = 40;
+    basketX = Math.max(half, Math.min(areaW - half, x));
+    basket.style.left = (basketX - half) + 'px';
+  }
+
+  area.addEventListener('mousemove', (e) => {
+    if (!gameActive) return;
+    const rect = getAreaRect();
+    moveBasket(e.clientX - rect.left);
+  });
+
+  area.addEventListener('touchmove', (e) => {
+    if (!gameActive) return;
+    e.preventDefault();
+    const rect = getAreaRect();
+    const touch = e.touches[0];
+    moveBasket(touch.clientX - rect.left);
+  }, { passive: false });
+
+  function spawnItem() {
+    if (!gameActive) return;
+    const areaW = area.clientWidth;
+    const item = document.createElement('div');
+    item.className = 'falling-item';
+    const fruit = fruits[Math.floor(Math.random() * fruits.length)];
+    item.textContent = fruit;
+    const x = 20 + Math.random() * (areaW - 60);
+    item.style.left = x + 'px';
+    item.style.top = '-30px';
+    item.dataset.speed = 1.5 + Math.random() * 2;
+    area.appendChild(item);
+    items.push(item);
+  }
+
+  function update() {
+    if (!gameActive) return;
+    const areaH = area.clientHeight;
+    const basketLeft = basketX - 40;
+    const basketRight = basketX + 40;
+
+    for (let i = items.length - 1; i >= 0; i--) {
+      const el = items[i];
+      const speed = parseFloat(el.dataset.speed);
+      let top = parseFloat(el.style.top) || -30;
+      top += speed;
+      el.style.top = top + 'px';
+
+      const elLeft = parseFloat(el.style.left);
+      const elRight = elLeft + 40;
+      const elBottom = top + 40;
+
+      if (elBottom >= areaH - 10) {
+        // missed
+        el.remove();
+        items.splice(i, 1);
+        lives--;
+        livesEl.textContent = lives;
+        if (lives <= 0) { endGame(false); return; }
+        continue;
+      }
+
+      // catch check
+      if (elBottom >= areaH - 65 && elBottom <= areaH - 15) {
+        if (elRight > basketLeft && elLeft < basketRight) {
+          el.remove();
+          items.splice(i, 1);
+          score++;
+          scoreEl.textContent = score;
+        }
+      }
+    }
+    requestAnimationFrame(update);
+  }
+
+  function endGame(won) {
+    gameActive = false;
+    clearInterval(timerInterval);
+    clearInterval(spawnInterval);
+    items.forEach(el => el.remove());
+    items = [];
+    if (won) {
+      resultMsg.textContent = '🎉 時間到！你太厲害了！ 🎉';
+    } else {
+      resultMsg.textContent = '😅 遊戲結束，再試一次吧！';
+    }
+    resultMsg.classList.add('show');
+  }
+
+  function startTimer() {
+    timeLeft = 60;
+    timerEl.textContent = timeLeft;
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      timerEl.textContent = timeLeft;
+      if (timeLeft <= 0) { endGame(true); }
+    }, 1000);
+  }
+
+  function initGame() {
+    gameActive = false;
+    clearInterval(timerInterval);
+    clearInterval(spawnInterval);
+    items.forEach(el => el.remove());
+    items = [];
+    score = 0; lives = 3; timeLeft = 60;
+    scoreEl.textContent = '0';
+    livesEl.textContent = '3';
+    timerEl.textContent = '60';
+    resultMsg.textContent = '';
+    resultMsg.classList.remove('show');
+    moveBasket(area.clientWidth / 2);
+    gameActive = true;
+    startTimer();
+    spawnInterval = setInterval(spawnItem, 700);
+    update();
+  }
+
+  document.getElementById('helpBtn').addEventListener('click', () => {
+    document.getElementById('rules').classList.toggle('show');
+  });
+  restartBtn.addEventListener('click', initGame);
+  initGame();
+</script>
+</body>
+</html>

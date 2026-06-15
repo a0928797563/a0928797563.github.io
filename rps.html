@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>兒童剪刀石頭布遊戲</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #fce4ec 0%, #f3e5f5 50%, #e8eaf6 100%);
+    min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 16px;
+  }
+  .container {
+    background: rgba(255,255,255,0.95); border-radius: 24px; padding: 20px;
+    max-width: 460px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+  }
+  h1 { text-align: center; font-size: 1.6rem; color: #6a1b9a; margin-bottom: 6px; }
+  .help-btn {
+    display: block; margin: 0 auto 10px; padding: 6px 20px;
+    border: 2px solid #6a1b9a; border-radius: 20px;
+    background: transparent; color: #6a1b9a;
+    font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .help-btn:hover { background: #6a1b9a; color: #fff; }
+  .rules {
+    background: #f3e5f5; border-radius: 16px; padding: 14px 18px;
+    margin-bottom: 12px; font-size: 0.95rem; color: #4a148c;
+    line-height: 1.7; display: none;
+  }
+  .rules.show { display: block; animation: fadeIn 0.3s ease; }
+  .rules li { margin-left: 20px; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; flex-wrap: wrap; gap: 6px;
+  }
+  .header span {
+    background: #f3e5f5; padding: 4px 14px; border-radius: 16px;
+    font-weight: 700; color: #6a1b9a; font-size: 0.95rem;
+  }
+  .battle {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 0; gap: 12px;
+  }
+  .fighter {
+    flex: 1; text-align: center; padding: 16px;
+    background: #f3e5f5; border-radius: 20px; min-height: 130px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .fighter .label { font-size: 0.85rem; color: #7b1fa2; font-weight: 600; margin-bottom: 4px; }
+  .fighter .emoji { font-size: 4rem; line-height: 1.2; transition: transform 0.3s; }
+  .fighter .name { font-size: 0.9rem; color: #4a148c; font-weight: 600; margin-top: 4px; }
+  .vs { font-size: 1.8rem; font-weight: 900; color: #ce93d8; }
+  .result-box {
+    text-align: center; font-size: 1.3rem; font-weight: 700;
+    padding: 10px; border-radius: 16px; margin-bottom: 12px;
+    min-height: 3rem; display: flex; align-items: center; justify-content: center;
+  }
+  .result-box.win { background: #c8e6c9; color: #2e7d32; }
+  .result-box.lose { background: #ffcdd2; color: #c62828; }
+  .result-box.draw { background: #fff9c4; color: #f57f17; }
+  .choices {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px;
+  }
+  .choice-btn {
+    padding: 16px; border: 3px solid #ce93d8; border-radius: 16px;
+    background: #fff; cursor: pointer; text-align: center;
+    transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .choice-btn:hover { transform: translateY(-3px); border-color: #9c27b0; background: #f3e5f5; }
+  .choice-btn:active { transform: translateY(0); }
+  .choice-btn .emoji { font-size: 2.5rem; }
+  .choice-btn .label { font-size: 0.85rem; color: #6a1b9a; font-weight: 600; margin-top: 4px; }
+  .btn {
+    display: block; width: 100%; padding: 14px; border: none; border-radius: 16px;
+    font-size: 1.1rem; font-weight: 700;
+    background: linear-gradient(135deg, #ce93d8, #7b1fa2);
+    color: #fff; cursor: pointer; transition: transform 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>✊ 剪刀石頭布</h1>
+  <button class="help-btn" id="helpBtn">📖 玩法說明</button>
+  <div class="rules" id="rules">
+    <strong>🎯 遊戲目標：</strong>打敗電腦對手！<br>
+    <strong>👆 怎麼玩：</strong>
+    <ul>
+      <li>選擇剪刀 ✊、石頭 ✋ 或布 ✌️</li>
+      <li>✊ 石頭贏剪刀，✌️ 剪刀贏布，✋ 布贏石頭</li>
+      <li>每輪贏了得 1 分，先拿 5 分就獲勝！</li>
+    </ul>
+    <strong>⭐ 小提示：</strong>電腦的選擇是隨機的，試試看能不能猜到它的心思！
+  </div>
+  <div class="header">
+    <span>👤 你：<span id="playerScore">0</span> 分</span>
+    <span>🤖 電腦：<span id="cpuScore">0</span> 分</span>
+  </div>
+  <div class="battle">
+    <div class="fighter" id="playerFighter">
+      <div class="label">👤 你</div>
+      <div class="emoji" id="playerEmoji">🤚</div>
+      <div class="name" id="playerName">準備好了</div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="fighter" id="cpuFighter">
+      <div class="label">🤖 電腦</div>
+      <div class="emoji" id="cpuEmoji">💻</div>
+      <div class="name" id="cpuName">等待中</div>
+    </div>
+  </div>
+  <div class="result-box" id="resultBox">👉 選擇一個手勢開始！</div>
+  <div class="choices">
+    <button class="choice-btn" data-choice="rock">
+      <div class="emoji">✊</div>
+      <div class="label">石頭</div>
+    </button>
+    <button class="choice-btn" data-choice="paper">
+      <div class="emoji">✋</div>
+      <div class="label">布</div>
+    </button>
+    <button class="choice-btn" data-choice="scissors">
+      <div class="emoji">✌️</div>
+      <div class="label">剪刀</div>
+    </button>
+  </div>
+  <button class="btn" id="resetBtn">🔄 重新開始</button>
+</div>
+<script>
+  const choices = ['rock','paper','scissors'];
+  const emojiMap = { rock: '✊', paper: '✋', scissors: '✌️' };
+  const nameMap = { rock: '石頭', paper: '布', scissors: '剪刀' };
+  const beatMap = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
+  const animalEmoji = { rock: '🐻', paper: '🦋', scissors: '🦀' };
+
+  let playerScore = 0, cpuScore = 0, winTarget = 5;
+  let gameOver = false;
+
+  const playerScoreEl = document.getElementById('playerScore');
+  const cpuScoreEl = document.getElementById('cpuScore');
+  const playerEmoji = document.getElementById('playerEmoji');
+  const cpuEmoji = document.getElementById('cpuEmoji');
+  const playerName = document.getElementById('playerName');
+  const cpuName = document.getElementById('cpuName');
+  const resultBox = document.getElementById('resultBox');
+
+  function getCpuChoice() {
+    return choices[Math.floor(Math.random() * 3)];
+  }
+
+  function determineWinner(player, cpu) {
+    if (player === cpu) return 'draw';
+    if (beatMap[player] === cpu) return 'win';
+    return 'lose';
+  }
+
+  function play(playerChoice) {
+    if (gameOver) return;
+    const cpuChoice = getCpuChoice();
+    const result = determineWinner(playerChoice, cpuChoice);
+
+    playerEmoji.textContent = emojiMap[playerChoice] + ' ' + animalEmoji[playerChoice];
+    playerName.textContent = nameMap[playerChoice];
+    cpuEmoji.textContent = emojiMap[cpuChoice] + ' ' + animalEmoji[cpuChoice];
+    cpuName.textContent = nameMap[cpuChoice];
+
+    resultBox.className = 'result-box';
+    if (result === 'win') {
+      playerScore++;
+      playerScoreEl.textContent = playerScore;
+      resultBox.textContent = '🎉 你贏了！';
+      resultBox.classList.add('win');
+    } else if (result === 'lose') {
+      cpuScore++;
+      cpuScoreEl.textContent = cpuScore;
+      resultBox.textContent = '😅 電腦贏了！';
+      resultBox.classList.add('lose');
+    } else {
+      resultBox.textContent = '🤝 平手！';
+      resultBox.classList.add('draw');
+    }
+
+    if (playerScore >= winTarget) {
+      resultBox.textContent = '🏆🏆🏆 你贏得比賽！太強了！ 🏆🏆🏆';
+      resultBox.className = 'result-box win';
+      gameOver = true;
+    } else if (cpuScore >= winTarget) {
+      resultBox.textContent = '😭 電腦贏得比賽⋯⋯再試一次吧！';
+      resultBox.className = 'result-box lose';
+      gameOver = true;
+    }
+  }
+
+  function resetGame() {
+    playerScore = 0; cpuScore = 0; gameOver = false;
+    playerScoreEl.textContent = '0'; cpuScoreEl.textContent = '0';
+    playerEmoji.textContent = '🤚'; playerName.textContent = '準備好了';
+    cpuEmoji.textContent = '💻'; cpuName.textContent = '等待中';
+    resultBox.className = 'result-box';
+    resultBox.textContent = '👉 選擇一個手勢開始！';
+  }
+
+  document.querySelectorAll('.choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => play(btn.dataset.choice));
+  });
+  document.getElementById('resetBtn').addEventListener('click', resetGame);
+  document.getElementById('helpBtn').addEventListener('click', () => {
+    document.getElementById('rules').classList.toggle('show');
+  });
+</script>
+</body>
+</html>

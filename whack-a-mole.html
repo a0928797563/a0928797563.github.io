@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>兒童打地鼠遊戲</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+  }
+  .container {
+    background: rgba(255,255,255,0.93);
+    border-radius: 24px;
+    padding: 20px;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  }
+  h1 { text-align: center; font-size: 1.6rem; color: #c62828; margin-bottom: 8px; }
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; flex-wrap: wrap; gap: 6px;
+  }
+  .header span {
+    background: #fce4ec; padding: 4px 14px; border-radius: 16px;
+    font-weight: 700; color: #c62828; font-size: 0.95rem;
+  }
+  .grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    margin-bottom: 12px;
+  }
+  .hole {
+    aspect-ratio: 1; background: #8d6e63; border-radius: 50%;
+    position: relative; cursor: pointer; overflow: hidden;
+    box-shadow: inset 0 8px 12px rgba(0,0,0,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3rem; transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hole.active {
+    background: #a1887f; cursor: pointer;
+    animation: popUp 0.15s ease-out;
+  }
+  .hole.hit {
+    background: #ffcdd2;
+    animation: hit 0.25s ease;
+  }
+  @keyframes popUp {
+    0% { transform: scale(0.7); }
+    100% { transform: scale(1); }
+  }
+  @keyframes hit {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.2); }
+    100% { transform: scale(0.9); }
+  }
+  .hole .mole-emoji { pointer-events: none; user-select: none; }
+  .btn {
+    display: block; width: 100%; padding: 14px;
+    border: none; border-radius: 16px; font-size: 1.1rem; font-weight: 700;
+    background: linear-gradient(135deg, #f093fb, #f5576c);
+    color: #fff; cursor: pointer; transition: transform 0.2s;
+    letter-spacing: 1px;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+  .help-btn {
+    display: block; margin: 0 auto 10px; padding: 6px 20px;
+    border: 2px solid #c62828; border-radius: 20px;
+    background: transparent; color: #c62828;
+    font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .help-btn:hover { background: #c62828; color: #fff; }
+  .rules {
+    background: #fce4ec; border-radius: 16px; padding: 14px 18px;
+    margin-bottom: 12px; font-size: 0.95rem; color: #880e4f;
+    line-height: 1.7; display: none;
+  }
+  .rules.show { display: block; animation: fadeIn 0.3s ease; }
+  .rules li { margin-left: 20px; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .win-message {
+    text-align: center; padding: 8px; font-size: 1.2rem; font-weight: 700;
+    color: #c62828; display: none;
+  }
+  .win-message.show { display: block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🔨 打地鼠</h1>
+  <button class="help-btn" id="helpBtn">📖 玩法說明</button>
+  <div class="rules" id="rules">
+    <strong>🎯 遊戲目標：</strong>在時間內打到最多小動物！<br>
+    <strong>👆 怎麼玩：</strong>
+    <ul>
+      <li>點擊洞裡冒出來的小動物</li>
+      <li>每打中一個得 1 分</li>
+      <li>限時 30 秒，越快越好！</li>
+    </ul>
+    <strong>⭐ 小提示：</strong>小動物出現的時間很短，要眼明手快！
+  </div>
+  <div class="header">
+    <span>⭐ <span id="score">0</span> 分</span>
+    <span>⏱️ <span id="timer">30</span>秒</span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="win-message" id="resultMsg"></div>
+  <button class="btn" id="restartBtn">🔄 重新開始</button>
+</div>
+<script>
+  const grid = document.getElementById('grid');
+  const scoreEl = document.getElementById('score');
+  const timerEl = document.getElementById('timer');
+  const resultMsg = document.getElementById('resultMsg');
+  const restartBtn = document.getElementById('restartBtn');
+
+  const moles = ['🐭','🐹','🐿️','🦔','🐻‍❄️','🐨','🐱','🦊','🐼'];
+  let score = 0, timeLeft = 30;
+  let gameActive = false;
+  let timerInterval = null, spawnInterval = null;
+  let holes = [];
+  let currentMoleIndex = -1;
+
+  function createHoles() {
+    grid.innerHTML = '';
+    holes = [];
+    for (let i = 0; i < 9; i++) {
+      const hole = document.createElement('div');
+      hole.className = 'hole';
+      hole.dataset.index = i;
+      hole.addEventListener('click', () => whack(i));
+      grid.appendChild(hole);
+      holes.push(hole);
+    }
+  }
+
+  function whack(index) {
+    if (!gameActive) return;
+    if (index !== currentMoleIndex) return;
+    const hole = holes[index];
+    if (hole.classList.contains('hit')) return;
+    hole.classList.remove('active');
+    hole.classList.add('hit');
+    hole.textContent = '💥';
+    score++;
+    scoreEl.textContent = score;
+    currentMoleIndex = -1;
+    setTimeout(() => {
+      hole.classList.remove('hit');
+      hole.textContent = '';
+    }, 300);
+  }
+
+  function showMole() {
+    if (!gameActive) return;
+    if (currentMoleIndex >= 0) {
+      const prev = holes[currentMoleIndex];
+      prev.classList.remove('active');
+      prev.textContent = '';
+    }
+    const idx = Math.floor(Math.random() * 9);
+    currentMoleIndex = idx;
+    const hole = holes[idx];
+    const emoji = moles[Math.floor(Math.random() * moles.length)];
+    hole.textContent = emoji;
+    hole.classList.add('active');
+  }
+
+  function endGame() {
+    gameActive = false;
+    clearInterval(timerInterval);
+    clearInterval(spawnInterval);
+    if (currentMoleIndex >= 0) {
+      holes[currentMoleIndex].classList.remove('active');
+      holes[currentMoleIndex].textContent = '';
+    }
+    currentMoleIndex = -1;
+    resultMsg.textContent = score >= 15 ? '🎉 你太強了！ 🎉' : '😊 繼續加油！再試一次！';
+    resultMsg.classList.add('show');
+  }
+
+  function startTimer() {
+    timeLeft = 30;
+    timerEl.textContent = timeLeft;
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      timerEl.textContent = timeLeft;
+      if (timeLeft <= 0) { endGame(); }
+    }, 1000);
+  }
+
+  function initGame() {
+    gameActive = false;
+    clearInterval(timerInterval);
+    clearInterval(spawnInterval);
+    if (currentMoleIndex >= 0) {
+      holes[currentMoleIndex]?.classList.remove('active');
+      holes[currentMoleIndex].textContent = '';
+    }
+    currentMoleIndex = -1;
+    score = 0; timeLeft = 30;
+    scoreEl.textContent = '0';
+    timerEl.textContent = '30';
+    resultMsg.textContent = '';
+    resultMsg.classList.remove('show');
+    createHoles();
+    gameActive = true;
+    startTimer();
+    showMole();
+    spawnInterval = setInterval(showMole, 800);
+  }
+
+  document.getElementById('helpBtn').addEventListener('click', () => {
+    document.getElementById('rules').classList.toggle('show');
+  });
+  restartBtn.addEventListener('click', initGame);
+  initGame();
+</script>
+</body>
+</html>

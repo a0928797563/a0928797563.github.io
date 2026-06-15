@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>兒童顏色記憶遊戲</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 16px;
+  }
+  .container {
+    background: rgba(255,255,255,0.95); border-radius: 24px; padding: 20px;
+    max-width: 480px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  }
+  h1 { text-align: center; font-size: 1.6rem; color: #0f3460; margin-bottom: 6px; }
+  .help-btn {
+    display: block; margin: 0 auto 10px; padding: 6px 20px;
+    border: 2px solid #0f3460; border-radius: 20px;
+    background: transparent; color: #0f3460;
+    font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .help-btn:hover { background: #0f3460; color: #fff; }
+  .rules {
+    background: #e8eaf6; border-radius: 16px; padding: 14px 18px;
+    margin-bottom: 12px; font-size: 0.95rem; color: #1a237e;
+    line-height: 1.7; display: none;
+  }
+  .rules.show { display: block; animation: fadeIn 0.3s ease; }
+  .rules li { margin-left: 20px; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; flex-wrap: wrap; gap: 6px;
+  }
+  .header span {
+    background: #e8eaf6; padding: 4px 14px; border-radius: 16px;
+    font-weight: 700; color: #0f3460; font-size: 0.95rem;
+  }
+  .board {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;
+  }
+  .color-btn {
+    aspect-ratio: 1; border: none; border-radius: 20px; cursor: pointer;
+    transition: opacity 0.15s, transform 0.15s; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .color-btn:active { transform: scale(0.92); }
+  .color-btn.lit { opacity: 1 !important; transform: scale(1.05); }
+  .color-btn:disabled { cursor: default; }
+  #red { background: #ef5350; }
+  #blue { background: #42a5f5; }
+  #green { background: #66bb6a; }
+  #yellow { background: #ffd54f; }
+  .status {
+    text-align: center; font-size: 1.2rem; font-weight: 700;
+    color: #0f3460; margin-bottom: 10px; min-height: 2rem;
+  }
+  .btn {
+    display: block; width: 100%; padding: 14px; border: none; border-radius: 16px;
+    font-size: 1.1rem; font-weight: 700;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff; cursor: pointer; transition: transform 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎵 顏色記憶</h1>
+  <button class="help-btn" id="helpBtn">📖 玩法說明</button>
+  <div class="rules" id="rules">
+    <strong>🎯 遊戲目標：</strong>記住電腦按的顏色順序，正確重複出來！<br>
+    <strong>👆 怎麼玩：</strong>
+    <ul>
+      <li>電腦會亮起一組顏色（愈來愈長）</li>
+      <li>按照同樣順序點擊顏色按鈕</li>
+      <li>答對繼續，答錯遊戲結束</li>
+    </ul>
+    <strong>⭐ 小提示：</strong>可以邊看邊小聲唸出顏色名稱幫助記憶！
+  </div>
+  <div class="header">
+    <span>⭐ 第 <span id="round">0</span> 關</span>
+    <span>🏆 最高 <span id="highScore">0</span> 關</span>
+  </div>
+  <div class="status" id="status">按「開始」來玩！</div>
+  <div class="board">
+    <button class="color-btn" id="red"></button>
+    <button class="color-btn" id="blue"></button>
+    <button class="color-btn" id="green"></button>
+    <button class="color-btn" id="yellow"></button>
+  </div>
+  <button class="btn" id="startBtn">▶️ 開始遊戲</button>
+</div>
+<script>
+  const colors = ['red','blue','green','yellow'];
+  const colorMap = { red: '#ef5350', blue: '#42a5f5', green: '#66bb6a', yellow: '#ffd54f' };
+  let sequence = [], playerStep = 0, round = 0, highScore = 0;
+  let isPlaying = false, isShowing = false;
+
+  const redBtn = document.getElementById('red');
+  const blueBtn = document.getElementById('blue');
+  const greenBtn = document.getElementById('green');
+  const yellowBtn = document.getElementById('yellow');
+  const roundEl = document.getElementById('round');
+  const highScoreEl = document.getElementById('highScore');
+  const statusEl = document.getElementById('status');
+  const startBtn = document.getElementById('startBtn');
+
+  function flash(color, duration = 400) {
+    return new Promise(resolve => {
+      const btn = document.getElementById(color);
+      btn.style.opacity = '0.5';
+      btn.classList.add('lit');
+      setTimeout(() => {
+        btn.style.opacity = '1';
+        btn.classList.remove('lit');
+        setTimeout(resolve, 100);
+      }, duration);
+    });
+  }
+
+  async function showSequence() {
+    isShowing = true;
+    disableButtons(true);
+    statusEl.textContent = '👀 記住順序...';
+    for (const c of sequence) {
+      await flash(c);
+      await new Promise(r => setTimeout(r, 150));
+    }
+    statusEl.textContent = '🤔 換你了！';
+    disableButtons(false);
+    isShowing = false;
+  }
+
+  function nextRound() {
+    round++;
+    roundEl.textContent = round;
+    const next = colors[Math.floor(Math.random() * 4)];
+    sequence.push(next);
+    showSequence();
+  }
+
+  function handlePlayerClick(color) {
+    if (!isPlaying || isShowing) return;
+    if (color !== sequence[playerStep]) {
+      isPlaying = false;
+      statusEl.textContent = '😅 答錯了！按「開始」再試一次';
+      disableButtons(true);
+      if (round - 1 > highScore) {
+        highScore = round - 1;
+        highScoreEl.textContent = highScore;
+      }
+      return;
+    }
+    playerStep++;
+    flash(color, 200);
+    if (playerStep === sequence.length) {
+      playerStep = 0;
+      statusEl.textContent = '✅ 正確！下一關！';
+      disableButtons(true);
+      setTimeout(nextRound, 800);
+    }
+  }
+
+  function disableButtons(disabled) {
+    [redBtn, blueBtn, greenBtn, yellowBtn].forEach(b => b.disabled = disabled);
+  }
+
+  function startGame() {
+    sequence = []; playerStep = 0; round = 0; isPlaying = true;
+    roundEl.textContent = '0';
+    statusEl.textContent = '🎮 準備...';
+    disableButtons(true);
+    setTimeout(nextRound, 600);
+  }
+
+  redBtn.addEventListener('click', () => handlePlayerClick('red'));
+  blueBtn.addEventListener('click', () => handlePlayerClick('blue'));
+  greenBtn.addEventListener('click', () => handlePlayerClick('green'));
+  yellowBtn.addEventListener('click', () => handlePlayerClick('yellow'));
+  startBtn.addEventListener('click', startGame);
+  document.getElementById('helpBtn').addEventListener('click', () => {
+    document.getElementById('rules').classList.toggle('show');
+  });
+</script>
+</body>
+</html>

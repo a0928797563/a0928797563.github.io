@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>兒童記憶配對遊戲</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+  }
+  .container {
+    background: rgba(255,255,255,0.95);
+    border-radius: 24px;
+    padding: 24px;
+    max-width: 600px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  h1 {
+    text-align: center;
+    font-size: 1.8rem;
+    color: #5a3d8a;
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .score, .timer, .moves {
+    background: #f0e6ff;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-weight: 600;
+    color: #5a3d8a;
+    font-size: 1rem;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .card {
+    aspect-ratio: 1;
+    background: linear-gradient(145deg, #7c5cbf, #5a3d8a);
+    border-radius: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.8rem;
+    transition: transform 0.4s, box-shadow 0.3s;
+    transform-style: preserve-3d;
+    box-shadow: 0 4px 12px rgba(90,61,138,0.3);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card.flipped {
+    background: #fff;
+    transform: rotateY(180deg) scale(1.02);
+    box-shadow: 0 4px 20px rgba(90,61,138,0.2);
+    cursor: default;
+  }
+  .card.matched {
+    background: #c8e6c9;
+    transform: rotateY(180deg) scale(0.95);
+    box-shadow: 0 2px 8px rgba(76,175,80,0.3);
+    cursor: default;
+    animation: pop 0.4s ease;
+  }
+  .card:not(.flipped):not(.matched):hover { transform: scale(1.05); }
+  .card:not(.flipped):not(.matched):active { transform: scale(0.95); }
+  @keyframes pop {
+    0% { transform: rotateY(180deg) scale(0.95); }
+    50% { transform: rotateY(180deg) scale(1.1); }
+    100% { transform: rotateY(180deg) scale(0.95); }
+  }
+  .card .emoji { pointer-events: none; }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 16px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    letter-spacing: 1px;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102,126,234,0.4); }
+  .btn:active { transform: translateY(0); }
+  .help-btn {
+    display: block; margin: 0 auto 12px; padding: 6px 20px;
+    border: 2px solid #5a3d8a; border-radius: 20px;
+    background: transparent; color: #5a3d8a;
+    font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .help-btn:hover { background: #5a3d8a; color: #fff; }
+  .rules {
+    background: #f3edff; border-radius: 16px; padding: 14px 18px;
+    margin-bottom: 14px; font-size: 0.95rem; color: #4a2d7a;
+    line-height: 1.7; display: none;
+  }
+  .rules.show { display: block; animation: fadeIn 0.3s ease; }
+  .rules li { margin-left: 20px; }
+  .win-message {
+    text-align: center;
+    padding: 12px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #2e7d32;
+    display: none;
+    animation: fadeIn 0.5s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .win-message.show { display: block; }
+  @media (max-width: 400px) {
+    .container { padding: 16px; }
+    .grid { gap: 8px; }
+    .card { font-size: 2rem; border-radius: 12px; }
+    h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎯 記憶配對</h1>
+  <button class="help-btn" id="helpBtn">📖 玩法說明</button>
+  <div class="rules" id="rules">
+    <strong>🎯 遊戲目標：</strong>找出所有相同的圖案配對！<br>
+    <strong>👆 怎麼玩：</strong>
+    <ul>
+      <li>點擊卡片將它翻開</li>
+      <li>一次翻開兩張，圖案相同即配對成功</li>
+      <li>配對全部 8 組即可獲勝！</li>
+    </ul>
+    <strong>⭐ 小提示：</strong>記住圖案的位置，用越少步數過關越厲害！
+  </div>
+  <div class="header">
+    <span class="score">⭐ 0 對</span>
+    <span class="moves">🔄 0 步</span>
+    <span class="timer">⏱️ 00:00</span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="win-message" id="winMessage">🎉 你贏了！太棒啦！ 🎉</div>
+  <button class="btn" id="restartBtn">🔄 重新開始</button>
+</div>
+<script>
+  const emojis = ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼'];
+  let cards, grid, flippedCards, matchedPairs, moves, timer, seconds;
+  let timerInterval = null;
+  let isProcessing = false;
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function createBoard() {
+    const pairs = [...emojis, ...emojis];
+    shuffle(pairs);
+    grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    pairs.forEach((emoji, i) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.index = i;
+      card.dataset.emoji = emoji;
+      card.dataset.matched = 'false';
+      card.addEventListener('click', () => flipCard(card));
+      grid.appendChild(card);
+    });
+    cards = document.querySelectorAll('.card');
+  }
+
+  function flipCard(card) {
+    if (isProcessing) return;
+    if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+    if (flippedCards.length >= 2) return;
+
+    card.classList.add('flipped');
+    card.textContent = card.dataset.emoji;
+    flippedCards.push(card);
+
+    if (flippedCards.length === 2) {
+      moves++;
+      document.querySelector('.moves').textContent = `🔄 ${moves} 步`;
+      checkMatch();
+    }
+  }
+
+  function checkMatch() {
+    isProcessing = true;
+    const [a, b] = flippedCards;
+    if (a.dataset.emoji === b.dataset.emoji) {
+      a.classList.add('matched');
+      b.classList.add('matched');
+      a.dataset.matched = 'true';
+      b.dataset.matched = 'true';
+      matchedPairs++;
+      document.querySelector('.score').textContent = `⭐ ${matchedPairs} 對`;
+      flippedCards = [];
+      isProcessing = false;
+      if (matchedPairs === emojis.length) {
+        clearInterval(timerInterval);
+        document.getElementById('winMessage').classList.add('show');
+      }
+    } else {
+      setTimeout(() => {
+        a.classList.remove('flipped');
+        b.classList.remove('flipped');
+        a.textContent = '';
+        b.textContent = '';
+        flippedCards = [];
+        isProcessing = false;
+      }, 700);
+    }
+  }
+
+  function updateTimer() {
+    seconds++;
+    const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+    const s = String(seconds % 60).padStart(2, '0');
+    document.querySelector('.timer').textContent = `⏱️ ${m}:${s}`;
+  }
+
+  function startTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    seconds = 0;
+    document.querySelector('.timer').textContent = '⏱️ 00:00';
+    timerInterval = setInterval(updateTimer, 1000);
+  }
+
+  function initGame() {
+    clearInterval(timerInterval);
+    flippedCards = [];
+    matchedPairs = 0;
+    moves = 0;
+    isProcessing = false;
+    seconds = 0;
+    document.querySelector('.score').textContent = '⭐ 0 對';
+    document.querySelector('.moves').textContent = '🔄 0 步';
+    document.querySelector('.timer').textContent = '⏱️ 00:00';
+    document.getElementById('winMessage').classList.remove('show');
+    createBoard();
+    startTimer();
+  }
+
+  document.getElementById('helpBtn').addEventListener('click', () => {
+    document.getElementById('rules').classList.toggle('show');
+  });
+  document.getElementById('restartBtn').addEventListener('click', initGame);
+  initGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>學習心得 - AI兒童遊戲網頁設計</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #fce4ec 0%, #f3e5f5 50%, #e8eaf6 100%);
+    min-height: 100vh; display: flex; justify-content: center; padding: 40px 20px;
+  }
+  .container {
+    background: #fff; border-radius: 24px; padding: 40px;
+    max-width: 720px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.12);
+  }
+  h1 { font-size: 1.8rem; color: #5a3d8a; margin-bottom: 4px; }
+  .student {
+    display: inline-block; background: #f3e5f5; padding: 6px 20px;
+    border-radius: 20px; font-weight: 700; color: #6a1b9a;
+    font-size: 1rem; margin-bottom: 24px;
+  }
+  h2 { font-size: 1.3rem; color: #7b1fa2; margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 3px solid #f3e5f5; }
+  p { font-size: 1rem; line-height: 1.9; color: #333; margin-bottom: 12px; }
+  ul { margin: 8px 0 16px 24px; }
+  li { font-size: 1rem; line-height: 1.8; color: #333; }
+  .back { display: inline-block; margin-top: 28px; padding: 10px 28px; border-radius: 20px; background: #7b1fa2; color: #fff; text-decoration: none; font-weight: 700; transition: background 0.2s; }
+  .back:hover { background: #5a3d8a; }
+  @media (max-width: 500px) {
+    .container { padding: 24px; }
+    h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📝 AI兒童遊戲網頁設計 — 學習心得</h1>
+  <div class="student">👤 幼三丙-81410327</div>
+
+  <h2>從零開始的六款遊戲</h2>
+  <p>這門課讓我實際體驗了如何從零開始，透過 AI 輔助逐步完成六款完整的兒童遊戲網頁。從最初的記憶配對遊戲，到後續的接水果、打地鼠、顏色記憶、戳泡泡，再到剪刀石頭布，每一款遊戲的類型和互動方式都不相同，涵蓋了記憶訓練、反應力、策略思考等不同面向。</p>
+
+  <h2>技術上的收穫</h2>
+  <p>課程採用一頁式 HTML 的做法，將 CSS 樣式和 JavaScript 邏輯全部打包在單一檔案中。這種方式對於小型專案非常方便，不需要任何建置工具或伺服器，直接用瀏覽器開啟就能執行。我學會了如何：</p>
+  <ul>
+    <li>使用 CSS 製作卡片翻轉動畫、泡泡飄浮效果、色彩漸層背景</li>
+    <li>用 JavaScript 處理遊戲狀態管理、計時器、碰撞偵測、序列記憶</li>
+    <li>設計響應式版面，讓遊戲同時適合電腦和手機操作</li>
+    <li>在遊戲中加入玩法說明面板，提升使用者體驗</li>
+  </ul>
+
+  <h2>遊戲設計的思考</h2>
+  <p>每一款遊戲都需要考慮兒童的使用習慣。按鈕要夠大、顏色要鮮豔、回饋要即時。像是打地鼠點到會有爆炸特效、戳泡泡有放大消失的動畫、配對成功卡片會彈跳，這些細節都是為了讓兒童感受到即時的成就感。計分和計時機制也經過調整，讓遊戲有挑戰性但不會太困難。</p>
+
+  <h2>AI 協作的心得</h2>
+  <p>這個過程中最特別的是 AI 不是直接給出答案，而是像一個即時的程式設計夥伴。我提出需求，AI 給出實作，我再根據結果提出修改。這種來回互動的方式，讓我更清楚每個程式碼的作用，也學會了如何更精確地表達需求。例如一開始只有三個遊戲，後來追加到六個，過程中還加入了玩法說明、調整了遊戲平衡，這些都是逐步迭代的結果。</p>
+
+  <h2>總結</h2>
+  <p>這門課證明了不需要複雜的工具和框架，只要掌握基本的 HTML、CSS、JavaScript，搭配 AI 的輔助，就能快速製作出有趣且完整的兒童遊戲。六款遊戲各有特色，涵蓋了不同的互動類型和學習目標，也讓我對網頁遊戲設計有了更全面的認識。</p>
+
+  <a class="back" href="index.html">🏠 回首頁</a>
+</div>
+</body>
+</html>

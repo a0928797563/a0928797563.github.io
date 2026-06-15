@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI兒童遊戲網頁設計 - 首頁</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px;
+  }
+  .container {
+    background: rgba(255,255,255,0.95); border-radius: 24px; padding: 32px;
+    max-width: 700px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    text-align: center;
+  }
+  h1 { font-size: 2rem; color: #5a3d8a; margin-bottom: 4px; }
+  .subtitle { font-size: 1rem; color: #888; margin-bottom: 20px; }
+  .student {
+    display: inline-block; background: #f0e6ff; padding: 8px 24px;
+    border-radius: 20px; font-weight: 700; color: #5a3d8a;
+    font-size: 1.1rem; margin-bottom: 24px;
+  }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px; margin-bottom: 24px;
+  }
+  .card {
+    background: #f8f6ff; border-radius: 20px; padding: 20px 14px;
+    text-decoration: none; color: inherit;
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 2px solid #e8e0f0; display: block;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(90,61,138,0.2); border-color: #7c5cbf; }
+  .card .icon { font-size: 3rem; margin-bottom: 8px; }
+  .card .name { font-weight: 700; color: #5a3d8a; font-size: 1rem; }
+  .card .type { font-size: 0.8rem; color: #999; margin-top: 4px; }
+  .footer { border-top: 2px solid #f0e6ff; padding-top: 16px; color: #aaa; font-size: 0.85rem; }
+  .footer a { color: #7c5cbf; text-decoration: none; font-weight: 600; }
+  .footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎮 AI兒童遊戲網頁設計</h1>
+  <p class="subtitle">六款趣味兒童遊戲，打開瀏覽器即可遊玩</p>
+  <div class="student">👤 幼三丙-81410327</div>
+  <div class="grid">
+    <a class="card" href="memory.html">
+      <div class="icon">🎯</div>
+      <div class="name">記憶配對</div>
+      <div class="type">翻牌配對 · 記憶訓練</div>
+    </a>
+    <a class="card" href="catch-fruit.html">
+      <div class="icon">🧺</div>
+      <div class="name">接水果</div>
+      <div class="type">反應力 · 手眼協調</div>
+    </a>
+    <a class="card" href="whack-a-mole.html">
+      <div class="icon">🔨</div>
+      <div class="name">打地鼠</div>
+      <div class="type">反應力 · 專注力</div>
+    </a>
+    <a class="card" href="simon.html">
+      <div class="icon">🎵</div>
+      <div class="name">顏色記憶</div>
+      <div class="type">序列記憶 · 聽覺訓練</div>
+    </a>
+    <a class="card" href="bubble.html">
+      <div class="icon">🫧</div>
+      <div class="name">戳泡泡</div>
+      <div class="type">點擊精準 · 視覺追蹤</div>
+    </a>
+    <a class="card" href="rps.html">
+      <div class="icon">✊</div>
+      <div class="name">剪刀石頭布</div>
+      <div class="type">策略思考 · 邏輯判斷</div>
+    </a>
+  </div>
+  <div class="footer">
+    <a href="心得.html">📖 閱讀學習心得</a> &nbsp;·&nbsp; <a href="README.md">📄 遊戲說明文件</a>
+  </div>
+</div>
+</body>
+</html>

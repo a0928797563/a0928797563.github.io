@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>兒童戳泡泡遊戲</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(180deg, #e0f7fa 0%, #b2ebf2 40%, #80deea 100%);
+    min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 16px;
+  }
+  .container {
+    background: rgba(255,255,255,0.9); border-radius: 24px; padding: 20px;
+    max-width: 500px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+  }
+  h1 { text-align: center; font-size: 1.6rem; color: #006064; margin-bottom: 6px; }
+  .help-btn {
+    display: block; margin: 0 auto 10px; padding: 6px 20px;
+    border: 2px solid #006064; border-radius: 20px;
+    background: transparent; color: #006064;
+    font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .help-btn:hover { background: #006064; color: #fff; }
+  .rules {
+    background: #e0f7fa; border-radius: 16px; padding: 14px 18px;
+    margin-bottom: 12px; font-size: 0.95rem; color: #004d40;
+    line-height: 1.7; display: none;
+  }
+  .rules.show { display: block; animation: fadeIn 0.3s ease; }
+  .rules li { margin-left: 20px; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; flex-wrap: wrap; gap: 6px;
+  }
+  .header span {
+    background: #e0f7fa; padding: 4px 14px; border-radius: 16px;
+    font-weight: 700; color: #006064; font-size: 0.95rem;
+  }
+  .game-area {
+    position: relative; width: 100%; height: 420px;
+    background: linear-gradient(180deg, #e1f5fe 0%, #b3e5fc 100%);
+    border-radius: 16px; overflow: hidden; cursor: pointer; border: 3px solid #4dd0e1;
+  }
+  .bubble {
+    position: absolute; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem; user-select: none; pointer-events: none;
+    cursor: pointer; transition: none;
+    box-shadow: inset -4px -4px 8px rgba(0,0,0,0.1), inset 4px 4px 8px rgba(255,255,255,0.6);
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .bubble.pop {
+    animation: popAnim 0.25s ease forwards;
+  }
+  @keyframes popAnim {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.4); opacity: 0.6; }
+    100% { transform: scale(0); opacity: 0; }
+  }
+  .win-message {
+    text-align: center; padding: 8px; font-size: 1.2rem; font-weight: 700;
+    color: #006064; display: none;
+  }
+  .win-message.show { display: block; }
+  .btn {
+    display: block; width: 100%; margin-top: 12px; padding: 14px;
+    border: none; border-radius: 16px; font-size: 1.1rem; font-weight: 700;
+    background: linear-gradient(135deg, #26c6da, #00838f);
+    color: #fff; cursor: pointer; transition: transform 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🫧 戳泡泡</h1>
+  <button class="help-btn" id="helpBtn">📖 玩法說明</button>
+  <div class="rules" id="rules">
+    <strong>🎯 遊戲目標：</strong>在時間內戳破越多泡泡越好！<br>
+    <strong>👆 怎麼玩：</strong>
+    <ul>
+      <li>泡泡會从畫面各處出現並慢慢飄浮</li>
+      <li>用手指或滑鼠點擊戳破泡泡，每戳破一個得 1 分</li>
+      <li>限時 30 秒，時間到結算分數</li>
+    </ul>
+    <strong>⭐ 小提示：</strong>有些泡泡裡藏有星星 ⭐，戳到可以額外加分！
+  </div>
+  <div class="header">
+    <span>⭐ <span id="score">0</span> 分</span>
+    <span>⏱️ <span id="timer">30</span>秒</span>
+  </div>
+  <div class="game-area" id="gameArea">
+    <div class="ground" style="position:absolute;bottom:0;left:0;right:0;height:6px;background:#4dd0e1;border-radius:0 0 13px 13px;"></div>
+  </div>
+  <div class="win-message" id="resultMsg"></div>
+  <button class="btn" id="restartBtn">🔄 重新開始</button>
+</div>
+<script>
+  const area = document.getElementById('gameArea');
+  const scoreEl = document.getElementById('score');
+  const timerEl = document.getElementById('timer');
+  const resultMsg = document.getElementById('resultMsg');
+  const restartBtn = document.getElementById('restartBtn');
+
+  const bubbleEmojis = ['🫧','💧','🔵','🟦'];
+  const starEmoji = '⭐';
+  let score = 0, timeLeft = 30;
+  let gameActive = false;
+  let timerInterval = null, spawnInterval = null;
+  let bubbles = [];
+
+  function randomColor() {
+    const colors = ['rgba(33,150,243,0.5)','rgba(3,169,244,0.5)','rgba(0,188,212,0.5)','rgba(0,150,136,0.4)','rgba(156,39,176,0.3)'];
+    return colors[Math.floor(Math.random() * colors.length)];
+  }
+
+  function spawnBubble() {
+    if (!gameActive) return;
+    const areaW = area.clientWidth;
+    const areaH = area.clientHeight;
+    const size = 50 + Math.random() * 40;
+    const x = Math.random() * (areaW - size);
+    const y = Math.random() * (areaH - size);
+    const isStar = Math.random() < 0.2;
+
+    const el = document.createElement('div');
+    el.className = 'bubble';
+    el.style.width = size + 'px';
+    el.style.height = size + 'px';
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.background = `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.8), ${randomColor()})`;
+    el.textContent = isStar ? starEmoji : bubbleEmojis[Math.floor(Math.random() * bubbleEmojis.length)];
+    el.style.fontSize = (size * 0.4) + 'px';
+
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      popBubble(el, isStar);
+    });
+
+    area.appendChild(el);
+    bubbles.push(el);
+
+    if (isStar) {
+      setTimeout(() => {
+        if (el.parentNode) { el.remove(); bubbles = bubbles.filter(b => b !== el); }
+      }, 3000);
+    } else {
+      setTimeout(() => {
+        if (el.parentNode) { el.remove(); bubbles = bubbles.filter(b => b !== el); }
+      }, 4000);
+    }
+  }
+
+  function popBubble(el, isStar) {
+    if (!gameActive) return;
+    if (el.classList.contains('pop')) return;
+    el.classList.add('pop');
+    const points = isStar ? 3 : 1;
+    score += points;
+    scoreEl.textContent = score;
+    setTimeout(() => {
+      el.remove();
+      bubbles = bubbles.filter(b => b !== el);
+    }, 250);
+  }
+
+  function endGame() {
+    gameActive = false;
+    clearInterval(timerInterval);
+    clearInterval(spawnInterval);
+    bubbles.forEach(b => b.remove());
+    bubbles = [];
+    resultMsg.textContent = score >= 20 ? '🎉 你好厲害！泡泡殺手！ 🎉' : '😊 再試一次，戳更多泡泡吧！';
+    resultMsg.classList.add('show');
+  }
+
+  function startTimer() {
+    timeLeft = 30; timerEl.textContent = timeLeft;
+    timerInterval = setInterval(() => {
+      timeLeft--; timerEl.textContent = timeLeft;
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+  }
+
+  function initGame() {
+    gameActive = false;
+    clearInterval(timerInterval); clearInterval(spawnInterval);
+    bubbles.forEach(b => b.remove()); bubbles = [];
+    score = 0; timeLeft = 30;
+    scoreEl.textContent = '0'; timerEl.textContent = '30';
+    resultMsg.textContent = ''; resultMsg.classList.remove('show');
+    gameActive = true;
+    startTimer();
+    spawnInterval = setInterval(spawnBubble, 600);
+  }
+
+  document.getElementById('helpBtn').addEventListener('click', () => {
+    document.getElementById('rules').classList.toggle('show');
+  });
+  restartBtn.addEventListener('click', initGame);
+  initGame();
+</script>
+</body>
+</html>
